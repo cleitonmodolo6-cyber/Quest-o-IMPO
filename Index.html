@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulado IMPO — CFP/11º BPM/PMPR</title>
+<style>
+  :root{
+    --azul:#16324f; --azul2:#2b5f8e; --dourado:#c9a227;
+    --verde:#1e7a3c; --vermelho:#b3261e; --roxo:#5b3a8e;
+  }
+  *{box-sizing:border-box}
+  body{
+    font-family:'Segoe UI',Roboto,Arial,sans-serif; margin:0;
+    background:linear-gradient(160deg,#e9eef5,#f7f9fc); color:#1c2733; line-height:1.55;
+  }
+  header{
+    background:linear-gradient(135deg,var(--azul),var(--azul2));
+    color:#fff; padding:26px 20px; text-align:center;
+    border-bottom:5px solid var(--dourado);
+  }
+  header h1{margin:0 0 6px; font-size:1.4rem; letter-spacing:.4px}
+  header p{margin:0; opacity:.85; font-size:.86rem}
+
+  .container{max-width:960px; margin:0 auto; padding:22px 16px 90px}
+
+  .toolbar{
+    position:sticky; top:0; z-index:60;
+    background:#fff; border-radius:14px; padding:14px 18px;
+    box-shadow:0 4px 16px rgba(0,0,0,.09); margin-bottom:20px;
+  }
+  .toolbar-row{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+  .bar{flex:1; min-width:150px; height:12px; background:#e3e8ef; border-radius:10px; overflow:hidden}
+  .bar span{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--dourado),#e8c96a); transition:width .35s}
+  .toolbar b{color:var(--azul); font-size:.88rem}
+  .score{font-weight:700; color:var(--azul); white-space:nowrap; font-size:.9rem}
+  .timer{font-weight:700; color:var(--roxo); font-variant-numeric:tabular-nums}
+  .opts{display:flex; gap:16px; flex-wrap:wrap; margin-top:10px; font-size:.83rem; color:#43566a}
+  .opts label{display:flex; align-items:center; gap:6px; cursor:pointer}
+  .opts input{accent-color:var(--azul2); width:16px; height:16px}
+
+  .section-title{
+    font-size:.85rem; font-weight:700; color:var(--azul);
+    text-transform:uppercase; letter-spacing:.6px;
+    margin:22px 0 10px; padding-left:10px; border-left:4px solid var(--dourado);
+  }
+
+  .q-card{
+    background:#fff; border-radius:14px; padding:20px 22px 14px; margin-bottom:18px;
+    box-shadow:0 3px 12px rgba(0,0,0,.06); border-left:5px solid var(--azul2);
+    animation:fade .35s ease; transition:border-left-color .25s;
+  }
+  .q-card.verif-ok{border-left-color:var(--verde)}
+  .q-card.verif-no{border-left-color:var(--vermelho)}
+  @keyframes fade{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+  .q-head{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px}
+  .q-num{background:var(--azul); color:#fff; font-size:.75rem; font-weight:700; padding:4px 10px; border-radius:20px; white-space:nowrap}
+  .q-tag{background:#eef3f9; color:var(--azul2); font-size:.7rem; font-weight:700; padding:3px 9px; border-radius:20px; border:1px solid #d7e2ee}
+  .q-text{font-size:.97rem; margin:6px 0 14px; font-weight:600}
+  .alt{
+    display:flex; gap:12px; align-items:flex-start;
+    border:2px solid #e3e8ef; border-radius:10px; padding:11px 14px;
+    margin-bottom:9px; cursor:pointer; transition:.18s; background:#fff; font-size:.92rem;
+  }
+  .alt:hover:not(.locked){border-color:var(--azul2); background:#f7fafd}
+  .alt .letter{
+    width:26px; height:26px; flex:0 0 26px; border-radius:50%;
+    background:#eef3f9; color:var(--azul); font-weight:700; font-size:.8rem;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .alt.sel{border-color:var(--azul); background:#eaf2fb}
+  .alt.sel .letter{background:var(--azul); color:#fff}
+  .alt.correct{border-color:var(--verde); background:#e8f6ec}
+  .alt.correct .letter{background:var(--verde); color:#fff}
+  .alt.wrong{border-color:var(--vermelho); background:#fdecea}
+  .alt.wrong .letter{background:var(--vermelho); color:#fff}
+  .alt.locked{cursor:default}
+  .alt.locked:hover{background:inherit}
+
+  .verify-wrap{display:flex; justify-content:flex-end; margin-top:4px}
+  .btn-verify{
+    background:#fff; color:var(--azul2); border:2px solid var(--azul2);
+    border-radius:8px; padding:8px 16px; font-size:.84rem; font-weight:700;
+    cursor:pointer; transition:.18s; font-family:inherit;
+  }
+  .btn-verify:hover:not(:disabled){background:var(--azul2); color:#fff}
+  .btn-verify:disabled{opacity:.45; cursor:not-allowed}
+  .btn-verify.done{background:#eef3f9; border-color:#c5d2de; color:#7b8a9a; cursor:default}
+
+  .feedback{margin-top:12px; padding:12px 15px; border-radius:10px; font-size:.88rem; display:none}
+  .feedback.show{display:block; animation:fade .3s}
+  .feedback.ok{background:#e8f6ec; border-left:4px solid var(--verde)}
+  .feedback.no{background:#fdecea; border-left:4px solid var(--vermelho)}
+  .feedback strong{display:block; margin-bottom:3px}
+
+  .actions{display:flex; gap:12px; flex-wrap:wrap; margin:12px 0 30px}
+  .btn{
+    background:var(--azul); color:#fff; border:none; border-radius:10px;
+    padding:14px 26px; font-size:.98rem; font-weight:700; cursor:pointer;
+    transition:.2s; box-shadow:0 4px 12px rgba(22,50,79,.25); font-family:inherit;
+  }
+  .btn:hover{background:var(--azul2); transform:translateY(-1px)}
+  .btn:disabled{opacity:.5; cursor:not-allowed; transform:none}
+  .btn-outline{background:#fff; color:var(--azul); border:2px solid var(--azul); box-shadow:none}
+  .btn-outline:hover{background:#eef3f9}
+
+  .result{
+    background:linear-gradient(135deg,#fff,#f0f5fa); border:2px solid var(--dourado);
+    border-radius:16px; padding:30px 24px; text-align:center; display:none;
+    box-shadow:0 8px 26px rgba(0,0,0,.1);
+  }
+  .result.show{display:block; animation:fade .5s}
+  .result h2{color:var(--azul); margin:0 0 8px}
+  .big{font-size:3.1rem; font-weight:800; color:var(--dourado); line-height:1}
+  .stats{display:flex; justify-content:center; gap:18px; flex-wrap:wrap; margin:18px 0}
+  .stat{background:#fff; border-radius:12px; padding:14px 20px; box-shadow:0 2px 8px rgba(0,0,0,.06); min-width:105px}
+  .stat b{display:block; font-size:1.45rem; color:var(--azul)}
+  .stat span{font-size:.78rem; color:#5a6b7d}
+  .mention{font-size:1.1rem; font-weight:700; margin-top:8px}
+  .mention.top{color:var(--verde)} .mention.mid{color:var(--dourado)} .mention.low{color:var(--vermelho)}
+
+  .gabarito-box{
+    margin-top:22px; background:#fff; border-radius:12px; padding:16px 18px;
+    box-shadow:0 2px 10px rgba(0,0,0,.06); display:none; text-align:left;
+  }
+  .gabarito-box.show{display:block}
+  .gabarito-box h3{margin:0 0 10px; color:var(--azul); font-size:1rem}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(62px,1fr)); gap:8px}
+  .g-item{
+    text-align:center; font-size:.8rem; font-weight:700; padding:8px 4px;
+    border-radius:8px; background:#eef3f9; color:var(--azul);
+  }
+  .g-item.ok{background:#e8f6ec; color:var(--verde)}
+  .g-item.no{background:#fdecea; color:var(--vermelho)}
+  .g-item small{display:block; font-weight:600; font-size:.68rem; opacity:.85}
+
+  footer{text-align:center; padding:20px; color:#7b8a9a; font-size:.8rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛡️ Simulado IMPO — CFP/11º BPM/PMPR</h1>
+  <p>15 questões selecionadas do PDF + 1 bônus de Conceito de IMPO · Correção individual</p>
+</header>
+
+<div class="container">
+  <div class="toolbar">
+    <div class="toolbar-row">
+      <div class="bar"><span id="barFill"></span></div>
+      <b id="progressTxt">0 / 16 respondidas</b>
+      <div class="score" id="scoreTxt">Acertos: —</div>
+      <div class="timer" id="timerTxt">00:00</div>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="ckShuffleQ"> Embaralhar questões (ao reiniciar)</label>
+      <label><input type="checkbox" id="ckShuffleA"> Embaralhar alternativas (ao reiniciar)</label>
+    </div>
+  </div>
+
+  <div id="quiz"></div>
+
+  <div class="actions">
+    <button class="btn" id="btnCorrigir">✅ Corrigir Tudo</button>
+    <button class="btn btn-outline" id="btnReiniciar">🔄 Reiniciar</button>
+  </div>
+
+  <div class="result" id="resultado">
+    <h2>Resultado Final</h2>
+    <div class="big" id="pct">0%</div>
+    <p id="resumo"></p>
+    <div class="stats">
+      <div class="stat"><b id="stAcertos">0</b><span>Acertos</span></div>
+      <div class="stat"><b id="stErros">0</b><span>Erros</span></div>
+      <div class="stat"><b id="stBranco">0</b><span>Em branco</span></div>
+      <div class="stat"><b id="stTotal">16</b><span>Total</span></div>
+    </div>
+    <div class="mention" id="mention"></div>
+
+    <div class="gabarito-box" id="gabBox">
+      <h3>Cartão-resposta</h3>
+      <div class="grid" id="gabGrid"></div>
+    </div>
+  </div>
+</div>
+
+<footer>Questionário de Fixação de Conteúdo — IMPO · Gabarito conforme PDF.</footer>
+
+<script>
+/* ================== BANCO DE QUESTÕES ================== */
+const BASE = [
+{
+  secao:"Questões do PDF",
+  orig:"Q01",
+  enunciado:"De acordo com a Diretriz n.º 004/2015-PM/3, o conceito de \"Uso Diferenciado/Seletivo da Força\" consiste na:",
+  alternativas:[
+    "Aplicação obrigatória e sequencial de todos os degraus da pirâmide de força, iniciando-se sempre pela presença policial antes de qualquer outra intervenção.",
+    "Seleção apropriada do nível de força a ser empregado em resposta a uma determinada ameaça real ou potencial, objetivando limitar ao máximo o uso de meios que possam causar ferimentos ou mortes.",
+    "Utilização exclusiva de equipamentos não letais em ocorrências envolvendo resistência ativa, vedando-se o emprego imediato de força letal em qualquer circunstância.",
+    "Intervenção coercitiva imposta exclusivamente a grupos de pessoas em manifestações públicas com a finalidade de restabelecer a ordem sem o uso de armamentos."
+  ],
+  correta:1,
+  comentario:"Uso diferenciado/seletivo é escolher o nível adequado de força diante da ameaça real ou potencial, limitando ao máximo meios causadores de ferimentos ou morte."
+},
+{
+  secao:"Questões do PDF",
+  orig:"Q02",
+  enunciado:"Segundo os conceitos básicos previstos na Diretriz n.º 008/2025-PM/3, os artefatos que atuam diretamente no sistema nervoso, causando reações involuntárias no organismo das pessoas e fazendo com que percam o controle sobre seus atos, são definidos como:",
+  alternativas:[
+    "Instrumentos de Menor Potencial Ofensivo de debilitação.",
+    "Equipamentos de Proteção Coletiva.",
+    "Instrumentos de Menor Potencial Ofensivo de incapacitação.",
+    "Munições de Impacto Controlado de efeito moral."
+  ],
+  correta:2,
+  comentario:"IMPO de incapacitação atuam no sistema nervoso provocando reações involuntárias e perda de controle sobre os atos (ex.: AINM)."
+},
+{
+  secao:"Questões do PDF",
+  orig:"Q03",
+  enunciado:"No âmbito dos princípios norteadores do uso da força estabelecidos na Diretriz n.º 004/2015-PM/3, o princípio segundo o qual \"a força não poderá ser empregada quando, em função do contexto, possa ocasionar danos de maior relevância do que os objetivos legais pretendidos\" denomina-se:",
+  alternativas:[
+    "Princípio da Conveniência.",
+    "Princípio da Precaução.",
+    "Princípio da Razoabilidade.",
+    "Princípio da Necessidade."
+  ],
+  correta:0,
+  comentario:"Princípio da Conveniência: a força não poderá ser empregada quando, em função do contexto, possa ocasionar danos de maior relevância do que os objetivos legais pretendidos."
+},
+{
+  secao:"Questões do PDF",
+  orig:"Q04",
+  enunciado:"Conforme a Diretriz n.º 004/2015-PM/3, em relação ao porte de Instrumentos de Menor Potencial Ofensivo (IMPO) pelos policiais militares que, em razão de sua função, possam vir a se envolver em situações de uso da força, estabelece-se que deverão portar:",
+  alternativas:[
+    "No mínimo 1 (um) instrumento de menor potencial ofensivo, desde que pertençam a unidades especializadas de choque.",
+    "No mínimo 2 (dois) instrumentos de menor potencial ofensivo e equipamentos de proteção necessários à atuação específica, condicionados à disponibilização financeira e à prévia habilitação.",
+    "No máximo 2 (dois) instrumentos de menor potencial ofensivo, sendo obrigatório o porte de espargidor químico e arma eletroeletrônica por todo o efetivo administrativo e operacional.",
+    "No mínimo 3 (três) instrumentos de menor potencial ofensivo de categorias distintas, independentemente de prévia habilitação técnica."
+  ],
+  correta:1,
+  comentario:"Mínimo de 2 IMPO + equipamentos de proteção adequados, condicionados à disponibilidade financeira e à prévia habilitação."
+},
+{
+  secao:"Questões do PDF",
+  orig:"Q05",
+  enunciado:"De acordo com o Procedimento Operacional Padrão (POP) n.º 100.13, qual é o \"raio de segurança\" (distância mínima recomendada) para o acionamento de espargidores químicos em direção à face do oponente?",
+  alternativas:["0,5 metro.","1 metro.","2 metros.","3 metros."],
+  correta:1,
+  comentario:"O POP n.º 100.13 estabelece 1 metro como distância mínima recomendada para acionamento do espargidor químico em direção à face do oponente."
+},
+{
+  secao:"Questões do PDF",
+  orig:"Q06",
+  enunciado:"Segundo o POP n.º 100.13, qual é o prazo de validade padrão dos espargidores químicos?",
+  alternativas:["2 (dois) anos.","3 (três) anos.","5 (cinco) anos.","10 (dez) anos."],
+  correta:2,
+  comentario:"O prazo de validade padrão dos espargidores químicos previsto no POP n.º 100.13 é de 5 (cinco) anos."
+},
+{
+  secao:"Questões do PDF",
+  orig:"Q07",
+  enunciado:"Conforme a Diretriz n.º 008/2025-PM/3, a Habilitação Geral para a utilização de Instrumentos de Menor Potencial Ofensivo, que habilita o militar estadual a atuar tanto como operador quanto como instrutor de cursos de especialização/capacitação de todos os IMPO utilizados na Corporação, é exclusiva dos militares estaduais possuidores de quais cursos (realizados na PMPR ou equivalentes em coirmãs)?",
+  alternativas:[
+    "Curso de Formação de Oficiais (CFO) e Curso de Aperfeiçoamento de Sargentos (CAS).",
+    "Curso de Controle de Distúrbios Civis (CCDC) e Curso de Operações Especiais (COESP).",
+    "Curso de Policiamento Ostensivo Geral (CPOG) e Curso de Tiro Defensivo (CTD).",
+    "Curso de Rondas Ostensivas Tático Móvel (ROTAM) e Curso de Operações com Cães (COC)."
+  ],
+  correta:1,
+  comentario:"A Habilitação Geral para atuar como operador e instrutor de todos os IMPO é exclusiva dos possuidores de CCDC e COESP."
+},
+{
+  secao:"Questões do PDF",
+  orig:"Q08",
+  enunciado:"De acordo com a Diretriz n.º 008/2025-PM/3, as cargas horárias mínimas exigidas para a habilitação específica de operadores na categoria policiamento ostensivo geral são:",
+  alternativas:[
+    "20 h/a para Munição de Impacto Controlado, 15 h/a para AINM e 10 h/a para Espargidor Químico.",
+    "15 h/a para Munição de Impacto Controlado, 15 h/a para AINM e 5 h/a para Espargidor Químico.",
+    "10 h/a para Munição de Impacto Controlado, 10 h/a para AINM e 4 h/a para Espargidor Químico.",
+    "15 h/a para Munição de Impacto Controlado, 20 h/a para AINM e 8 h/a para Espargidor Químico."
+  ],
+  correta:1,
+  comentario:"Cargas mínimas: 15 h/a MIC, 15 h/a AINM e 5 h/a Espargidor Químico."
+},
+{
+  secao:"Questões do PDF",
+  orig:"Q10",
+  enunciado:"No modelo PMPR de Uso Diferenciado/Seletivo da Força (Diretriz n.º 004/2015-PM/3), o uso obrigatório do colete balístico pelos policiais militares aplica-se:",
+  alternativas:[
+    "Apenas durante o atendimento de ocorrências de alto risco ou em operações de controle de distúrbios civis.",
+    "Exclusivamente aos militares estaduais que portarem armas de fogo longas ou instrumentos de menor potencial ofensivo.",
+    "A todos os policiais militares quando em utilização de uniformes operacionais fora dos aquartelamentos ou em atividade operacional de qualquer natureza.",
+    "Somente no período noturno ou em áreas consideradas de elevada incidência criminal pelo comando da OPM."
+  ],
+  correta:2,
+  comentario:"O uso do colete balístico é obrigatório a todos os policiais militares com uniforme operacional fora dos aquartelamentos ou em atividade operacional de qualquer natureza."
+},
+{
+  secao:"Questões do PDF",
+  orig:"Q12",
+  enunciado:"Na gradação de força da Diretriz n.º 004/2015-PM/3, diferencia-se a \"resistência passiva\" da \"resistência ativa\". Assinale a alternativa que apresenta corretamente a conduta do opositor e o nível de força correspondente do policial militar em cada caso:",
+  alternativas:[
+    "Na resistência passiva, o indivíduo tenta se desvencilhar com vigor físico, exigindo controle físico; na resistência ativa, o indivíduo agride fisicamente o policial, exigindo força letal.",
+    "Na resistência passiva, o indivíduo não acata as ordens sem ação violenta (ex.: deita-se no chão), exigindo controles de contato; na resistência ativa, o indivíduo resiste com vigor físico tentando se desvencilhar do controle de contato, exigindo controle físico.",
+    "Na resistência passiva, o indivíduo hesita em cooperar verbalmente, exigindo verbalização; na resistência ativa, o indivíduo ameaça o policial com arma branca, exigindo táticas defensivas não letais.",
+    "Na resistência passiva, o indivíduo recusa-se a apresentar documentos, exigindo táticas defensivas não letais; na resistência ativa, o indivíduo empreende fuga desarmado, exigindo disparos de advertência."
+  ],
+  correta:1,
+  comentario:"Resistência passiva = não acata ordens sem violência (controles de contato); resistência ativa = resiste com vigor físico ao controle de contato (controle físico)."
+},
+{
+  secao:"Questões do PDF",
+  orig:"Q14",
+  enunciado:"Sobre os procedimentos de descontaminação previstos na Diretriz n.º 008/2025-PM/3 para pessoas expostas aos agentes químicos CS e OC, assinale a alternativa correta:",
+  alternativas:[
+    "Em ambos os casos (CS e OC), deve-se lavar a área afetada com água morna para abrir os poros e permitir a ingestão imediata de líquidos para hidratar as mucosas.",
+    "Para o agente OC, recomenda-se retirar o excesso do rosto, lavá-lo com sabão neutro e água fria em abundância, retirar lentes de contato, não aplicar pomadas e aguardar no mínimo 15 minutos antes de ingerir líquidos.",
+    "Para o agente CS, deve-se esfregar vigorosamente os olhos e a pele com pano úmido e aplicar pomada anestésica local antes de conduzir o indivíduo a um ambiente fechado.",
+    "Em ocorrências com uso de espargidor químico em que o infrator seja detido, deve-se colocá-lo imediatamente no compartimento fechado da viatura para evitar a dispersão do agente no ambiente externo, realizando a descontaminação apenas na delegacia."
+  ],
+  correta:1,
+  comentario:"Descontaminação OC: retirar excesso, lavar com sabão neutro e água fria, retirar lentes de contato, não passar pomadas e aguardar no mínimo 15 minutos para ingerir líquidos."
+},
+{
+  secao:"Questões do PDF",
+  orig:"Q18",
+  enunciado:"Conforme a Diretriz n.º 008/2025-PM/3, no que se refere ao emprego de Munições de Impacto Controlado (MIC), assinale a alternativa correta:",
+  alternativas:[
+    "O disparo de advertência com MIC é permitido em ações de controle de multidões para dispersar manifestantes pacíficos antes do avanço da tropa.",
+    "A utilização da MIC ocorrerá mediante ordem do Comandante da Fração (delimitando alvo e quantidade de disparos) ou por iniciativa do operador, desde que caracterizada legítima defesa própria ou de terceiro contra agressão injusta, atual e/ou iminente.",
+    "Qualquer policial militar formado no Curso de Formação de Praças está automaticamente habilitado a operar espingarda calibre Gauge 12 com MIC, mesmo que não possua habilitação prévia no armamento espingarda calibre Gauge 12.",
+    "A visada com MIC deve ser direcionada prioritariamente à região do tórax superior e cabeça para garantir a incapacitação imediata do agressor."
+  ],
+  correta:1,
+  comentario:"MIC: uso mediante ordem do Comandante da Fração (alvo e quantidade) ou iniciativa do operador em legítima defesa própria/de terceiro contra agressão injusta, atual ou iminente."
+},
+{
+  secao:"Questões do PDF",
+  orig:"Q19",
+  enunciado:"Sobre as regras de armazenamento e transporte de IMPO estabelecidas na Diretriz n.º 008/2025-PM/3 (corpo da diretriz e Anexo E), assinale a afirmativa correta:",
+  alternativas:[
+    "No paiol, os IMPO devem ser acondicionados em local seco e arejado, a uma distância de 10 cm do solo e afastados 15 cm da parede, em embalagens originais (podendo ser empilhadas de 8 a 16 caixas).",
+    "Durante o transporte em viaturas, os espargidores e granadas devem ser guardados no interior do porta-luvas fechado para evitar o acesso de terceiros e proteger contra a luz solar.",
+    "Quando faltarem 03 (três) meses para o término do prazo de validade, os IMPO devem ser recolhidos ao paiol e mantidos lacrados até o vencimento para posterior descarte no BOPE.",
+    "Os IMPO submetidos a condições extremas, como chuva intensa, devem ser secos ao sol e reintegrados imediatamente à carga operacional da viatura."
+  ],
+  correta:0,
+  comentario:"No paiol: local seco e arejado, 10 cm do solo, 15 cm da parede, embalagens originais, empilhamento de 8 a 16 caixas."
+},
+{
+  secao:"Questões do PDF",
+  orig:"Q21",
+  enunciado:"No tocante à avaliação dos discentes nos protocolos de habilitação de operadores de IMPO previstos nos Anexos A, B, C e D da Diretriz n.º 008/2025-PM/3, caso um militar estadual cumpra 100% de frequência nas atividades, mas seja considerado INAPTO na Verificação de Aprendizagem (VA), qual deverá ser o procedimento adotado?",
+  alternativas:[
+    "O discente poderá realizar uma segunda chamada da Verificação de Aprendizagem no prazo de 15 dias, mantendo o aproveitamento das aulas teóricas e práticas já assistidas.",
+    "É vedada a repetição apenas da avaliação, devendo o militar estadual realizar todo o protocolo de habilitação em data posterior.",
+    "O discente receberá habilitação provisória por 6 meses para atuar sob supervisão de um militar com Habilitação Geral, realizando nova prova ao final desse período.",
+    "O instrutor deverá aplicar imediatamente uma avaliação oral substitutiva no mesmo dia letivo para evitar o refazimento do curso."
+  ],
+  correta:1,
+  comentario:"Se inapto na VA, é vedada a repetição apenas das avaliações: o militar deve realizar todo o protocolo de habilitação novamente em data posterior."
+},
+{
+  secao:"Questões do PDF",
+  orig:"Q22",
+  enunciado:"Sobre o emprego de granadas policiais de lançamento manual e por artefato próprio, conforme a Diretriz n.º 008/2025-PM/3, assinale a alternativa correta:",
+  alternativas:[
+    "As granadas explosivas podem ser transportadas nos bolsos frontais dos coletes táticos para facilitar o saque rápido durante ações de controle de distúrbios civis.",
+    "As granadas de lançamento por artefato próprio podem ser utilizadas por qualquer equipe de radiopatrulha do policiamento ostensivo geral que possua habilitação de 5 horas/aula.",
+    "Para destruição de granadas explosivas que não concluírem o processo de deflagração (artefatos falhados ou \"tijolos quentes\"), os procedimentos operacionais deverão ser realizados pelo próprio militar estadual operador que fez o lançamento; caso o material seja localizado por terceiros, o Esquadrão Antibombas do BOPE deverá ser acionado.",
+    "As equipes ROCAM estão terminantemente proibidas de utilizar granadas policiais de lançamento manual, mesmo que devidamente habilitadas e em ações pontuais de ROCAM."
+  ],
+  correta:2,
+  comentario:"Artefatos falhados/tijolos quentes: o próprio operador realiza os procedimentos; se localizado por terceiros, aciona-se o Esquadrão Antibombas do BOPE."
+},
+{
+  secao:"Conceito de IMPO (Bônus)",
+  orig:"BÔNUS",
+  enunciado:"De acordo com a Diretriz n.º 008/2025-PM/3, os Instrumentos de Menor Potencial Ofensivo (IMPO) são conceituados como:",
+  alternativas:[
+    "Armamentos letais de emprego exclusivo das forças especiais em operações de alto risco, cuja finalidade é neutralizar o oponente por meio de força letal.",
+    "Artefatos, dispositivos, munições e equipamentos projetados para conter, imobilizar ou incapacitar temporariamente uma pessoa, com baixa probabilidade de causar lesões graves ou morte, classificados em debilitação, incapacitação e efeito moral.",
+    "Equipamentos de proteção individual e coletiva destinados exclusivamente à autodefesa do policial contra disparos de arma de fogo, sem função de contenção do oponente.",
+    "Instrumentos de uso exclusivamente administrativo no interior dos quartéis para controle de disciplina interna, vedado o seu emprego em policiamento ostensivo."
+  ],
+  correta:1,
+  comentario:"IMPO são artefatos, dispositivos, munições e equipamentos de baixo potencial ofensivo que visam conter, imobilizar ou incapacitar temporariamente, com baixa probabilidade de lesões graves ou morte, subdivididos em debilitação, incapacitação e efeito moral."
+}
+];
+
+/* ================== CONFIG / ESTADO ================== */
+const LETRAS = ["A","B","C","D"];
+let runtime = [];
+let respostas = {};
+let verificadas = {};
+let corrigido = false;
+let iniciado = false, t0 = 0, timerId = null;
+
+const quizEl       = document.getElementById('quiz');
+const barFill      = document.getElementById('barFill');
+const progressTxt  = document.getElementById('progressTxt');
+const scoreTxt     = document.getElementById('scoreTxt');
+const timerTxt     = document.getElementById('timerTxt');
+const btnCorrigir  = document.getElementById('btnCorrigir');
+const btnReiniciar = document.getElementById('btnReiniciar');
+const resultadoEl  = document.getElementById('resultado');
+const gabBox       = document.getElementById('gabBox');
+const gabGrid      = document.getElementById('gabGrid');
+
+function shuffle(arr){
+  for(let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function iniciarTimer(){
+  if(iniciado) return;
+  iniciado = true;
+  t0 = Date.now();
+  timerId = setInterval(() => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    const m = String(Math.floor(s / 60)).padStart(2,'0');
+    const ss = String(s % 60).padStart(2,'0');
+    timerTxt.textContent = `${m}:${ss}`;
+  }, 1000);
+}
+
+function preparar(){
+  const shQ = document.getElementById('ckShuffleQ').checked;
+  const shA = document.getElementById('ckShuffleA').checked;
+
+  runtime = BASE.map((q, i) => ({
+    orig: q.orig || ("Q" + (i+1)),
+    secao: q.secao || "Geral",
+    enunciado: q.enunciado,
+    alternativas: q.alternativas.slice(),
+    correta: q.correta,
+    comentario: q.comentario || ""
+  }));
+
+  if(shQ) shuffle(runtime);
+  if(shA){
+    runtime.forEach(q => {
+      const pares = q.alternativas.map((t, idx) => ({ t, ok: idx === q.correta }));
+      shuffle(pares);
+      q.alternativas = pares.map(p => p.t);
+      q.correta = pares.findIndex(p => p.ok);
+    });
+  }
+
+  respostas = {};
+  verificadas = {};
+  corrigido = false;
+  resultadoEl.classList.remove('show');
+  gabBox.classList.remove('show');
+  scoreTxt.textContent = "Acertos: —";
+  btnCorrigir.disabled = false;
+
+  clearInterval(timerId);
+  iniciado = false;
+  timerTxt.textContent = "00:00";
+
+  render();
+}
+
+function render(){
+  quizEl.innerHTML = '';
+  let secaoAtual = '';
+
+  runtime.forEach((q, qi) => {
+    if(q.secao !== secaoAtual){
+      secaoAtual = q.secao;
+      const st = document.createElement('div');
+      st.className = 'section-title';
+      st.textContent = secaoAtual;
+      quizEl.appendChild(st);
+    }
+
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    card.id = 'q' + qi;
+
+    const head = document.createElement('div');
+    head.className = 'q-head';
+    head.innerHTML = `<span class="q-num">Questão ${qi + 1}</span>` +
+                     `<span class="q-tag">${q.orig}</span>`;
+    card.appendChild(head);
+
+    const txt = document.createElement('div');
+    txt.className = 'q-text';
+    txt.textContent = q.enunciado;
+    card.appendChild(txt);
+
+    q.alternativas.forEach((alt, ai) => {
+      const div = document.createElement('div');
+      div.className = 'alt';
+      div.dataset.q = qi;
+      div.dataset.a = ai;
+      div.innerHTML = `<span class="letter">${LETRAS[ai]}</span><span>${alt}</span>`;
+      div.addEventListener('click', () => selecionar(qi, ai, div));
+      card.appendChild(div);
+    });
+
+    const vwrap = document.createElement('div');
+    vwrap.className = 'verify-wrap';
+    const vbtn = document.createElement('button');
+    vbtn.className = 'btn-verify';
+    vbtn.id = 'vb' + qi;
+    vbtn.textContent = '🔍 Verificar questão';
+    vbtn.disabled = true;
+    vbtn.addEventListener('click', () => verificarQuestao(qi));
+    vwrap.appendChild(vbtn);
+    card.appendChild(vwrap);
+
+    const fb = document.createElement('div');
+    fb.className = 'feedback';
+    fb.id = 'fb' + qi;
+    card.appendChild(fb);
+
+    quizEl.appendChild(card);
+  });
+
+  atualizarProgresso();
+}
+
+function selecionar(qi, ai, el){
+  if(verificadas[qi] || corrigido) return;
+  iniciarTimer();
+  respostas[qi] = ai;
+  const card = document.getElementById('q' + qi);
+  card.querySelectorAll('.alt').forEach(a => a.classList.remove('sel'));
+  el.classList.add('sel');
+
+  const vbtn = document.getElementById('vb' + qi);
+  if(vbtn) vbtn.disabled = false;
+
+  atualizarProgresso();
+}
+
+function atualizarProgresso(){
+  const tot = runtime.length;
+  const resp = Object.keys(respostas).length;
+  const ver  = Object.keys(verificadas).length;
+  const pct = tot ? (resp / tot * 100) : 0;
+  barFill.style.width = pct + '%';
+  progressTxt.textContent = `${resp} / ${tot} respondidas · ${ver} verificadas`;
+
+  if(ver > 0){
+    let ac = 0;
+    Object.values(verificadas).forEach(v => { if(v === 'ok') ac++; });
+    scoreTxt.textContent = `Acertos: ${ac}/${ver}`;
+  } else {
+    scoreTxt.textContent = "Acertos: —";
+  }
+}
+
+function verificarQuestao(qi){
+  if(verificadas[qi]) return verificadas[qi];
+
+  const q = runtime[qi];
+  const escolha = respostas[qi];
+  if(escolha === undefined) return;
+
+  const card = document.getElementById('q' + qi);
+  const fb   = document.getElementById('fb' + qi);
+  const alts = card.querySelectorAll('.alt');
+
+  alts.forEach((el, ai) => {
+    el.classList.add('locked');
+    el.classList.remove('sel');
+    if(ai === q.correta) el.classList.add('correct');
+    if(ai === escolha && escolha !== q.correta) el.classList.add('wrong');
+  });
+
+  const coment = q.comentario
+    ? `<span style="display:block;margin-top:4px;opacity:.9">${q.comentario}</span>` : '';
+
+  let status;
+  if(escolha === q.correta){
+    status = 'ok';
+    fb.className = 'feedback ok show';
+    fb.innerHTML = `<strong>✅ Correto! Gabarito: ${LETRAS[q.correta]}</strong>${q.alternativas[q.correta]}${coment}`;
+    card.classList.add('verif-ok');
+  } else {
+    status = 'erro';
+    fb.className = 'feedback no show';
+    fb.innerHTML = `<strong>❌ Incorreto — Gabarito: ${LETRAS[q.correta]}</strong>${q.alternativas[q.correta]}${coment}`;
+    card.classList.add('verif-no');
+  }
+
+  verificadas[qi] = status;
+
+  const vbtn = document.getElementById('vb' + qi);
+  if(vbtn){
+    vbtn.disabled = true;
+    vbtn.classList.add('done');
+    vbtn.textContent = '✔ Verificada';
+  }
+
+  atualizarProgresso();
+  return status;
+}
+
+function corrigirTudo(){
+  if(corrigido) return;
+  corrigido = true;
+  clearInterval(timerId);
+
+  for(let qi = 0; qi < runtime.length; qi++){
+    if(!verificadas[qi]){
+      if(respostas[qi] === undefined){
+        const q = runtime[qi];
+        const card = document.getElementById('q' + qi);
+        const fb   = document.getElementById('fb' + qi);
+        const alts = card.querySelectorAll('.alt');
+        alts.forEach((el, ai) => {
+          el.classList.add('locked');
+          el.classList.remove('sel');
+          if(ai === q.correta) el.classList.add('correct');
+        });
+        const coment = q.comentario
+          ? `<span style="display:block;margin-top:4px;opacity:.9">${q.comentario}</span>` : '';
+        fb.className = 'feedback no show';
+        fb.innerHTML = `<strong>⚪ Em branco — Gabarito: ${LETRAS[q.correta]}</strong>${q.alternativas[q.correta]}${coment}`;
+        card.classList.add('verif-no');
+        const vbtn = document.getElementById('vb' + qi);
+        if(vbtn){ vbtn.disabled = true; vbtn.classList.add('done'); vbtn.textContent = '✔ Verificada'; }
+        verificadas[qi] = 'branco';
+      } else {
+        verificarQuestao(qi);
+      }
+    }
+  }
+
+  let acertos = 0, erros = 0, brancos = 0;
+  Object.values(verificadas).forEach(v => {
+    if(v === 'ok') acertos++;
+    else if(v === 'erro') erros++;
+    else brancos++;
+  });
+
+  const total = runtime.length;
+  const pct = Math.round(acertos / total * 100);
+
+  document.getElementById('pct').textContent = pct + '%';
+  document.getElementById('resumo').textContent = `Você acertou ${acertos} de ${total} questões.`;
+  document.getElementById('stAcertos').textContent = acertos;
+  document.getElementById('stErros').textContent   = erros;
+  document.getElementById('stBranco').textContent  = brancos;
+  document.getElementById('stTotal').textContent   = total;
+
+  const m = document.getElementById('mention');
+  if(pct >= 90){ m.className = 'mention top'; m.textContent = '🏆 Excelente! Desempenho de destaque.'; }
+  else if(pct >= 70){ m.className = 'mention mid'; m.textContent = '👍 Bom desempenho! Revise os erros.'; }
+  else if(pct >= 50){ m.className = 'mention mid'; m.textContent = '📖 Regular. Reforce os pontos mais frágeis.'; }
+  else { m.className = 'mention low'; m.textContent = '📚 Continue estudando! Reveja o material.'; }
+
+  gabGrid.innerHTML = '';
+  runtime.forEach((q, qi) => {
+    const escolha = respostas[qi];
+    const st = verificadas[qi];
+    const div = document.createElement('div');
+    div.className = 'g-item ' + (st === 'ok' ? 'ok' : (st === 'erro' || st === 'branco' ? 'no' : ''));
+    div.innerHTML = `${qi + 1}<small>${escolha === undefined ? '—' : LETRAS[escolha]} · ${LETRAS[q.correta]}</small>`;
+    gabGrid.appendChild(div);
+  });
+  gabBox.classList.add('show');
+
+  scoreTxt.textContent = `Acertos: ${acertos}/${total}`;
+  btnCorrigir.disabled = true;
+
+  resultadoEl.classList.add('show');
+  window.scrollTo({ top: resultadoEl.offsetTop - 20, behavior: 'smooth' });
+}
+
+btnCorrigir.addEventListener('click', corrigirTudo);
+btnReiniciar.addEventListener('click', preparar);
+
+preparar();
+</script>
+</body>
+</html>
